@@ -8,29 +8,30 @@
 apiVersion: ecr.aws.m.upbound.io/v1beta1
 kind: PullThroughCacheRule
 metadata:
-  name: {{ $rule.resourceName }}
+  name: {{ $rule.resourceName | quote }}
   annotations:
     {{ setResourceNameAnnotation (printf "rule-%s" $rule.name) }}
+    crossplane.io/external-name: {{ $rule.externalName | quote }}
   labels: {{ $state.ecrRegistryCache.labels | toJson }}
 spec:
   managementPolicies: {{ $state.ecrRegistryCache.managementPolicies | toJson }}
   forProvider:
-    region: {{ $state.ecrRegistryCache.region }}
-    ecrRepositoryPrefix: {{ $rule.ecrRepositoryPrefix }}
-    upstreamRegistryUrl: {{ $rule.upstreamRegistryUrl }}
+    region: {{ $state.ecrRegistryCache.region | quote }}
+    ecrRepositoryPrefix: {{ $rule.ecrRepositoryPrefix | quote }}
+    upstreamRegistryUrl: {{ $rule.upstreamRegistryUrl | quote }}
     {{- if $rule.credentialArn }}
-    credentialArn: {{ $rule.credentialArn }}
+    credentialArn: {{ $rule.credentialArn | quote }}
     {{- end }}
     {{- if $rule.customRoleArn }}
-    customRoleArn: {{ $rule.customRoleArn }}
+    customRoleArn: {{ $rule.customRoleArn | quote }}
     {{- end }}
     {{- if $rule.upstreamRepositoryPrefix }}
-    upstreamRepositoryPrefix: {{ $rule.upstreamRepositoryPrefix }}
+    upstreamRepositoryPrefix: {{ $rule.upstreamRepositoryPrefix | quote }}
     {{- end }}
     {{- with $rule.forProvider }}
     {{ toYaml . | nindent 4 }}
     {{- end }}
   providerConfigRef:
-    name: {{ $state.ecrRegistryCache.providerConfigRef.name }}
-    kind: {{ $state.ecrRegistryCache.providerConfigRef.kind }}
+    name: {{ $state.ecrRegistryCache.providerConfigRef.name | quote }}
+    kind: {{ $state.ecrRegistryCache.providerConfigRef.kind | quote }}
 {{- end }}

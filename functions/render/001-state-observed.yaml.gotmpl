@@ -67,5 +67,6 @@
   "scanning" (dict
     "ready" $scanningReady
     "scanType" ($scanningAtProvider.scanType | default "")
+    "externalName" (dig "metadata" "annotations" "crossplane.io/external-name" "" $scanningResource)
   )
 )) }}

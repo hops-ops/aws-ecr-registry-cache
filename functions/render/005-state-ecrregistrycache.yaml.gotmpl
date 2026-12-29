@@ -7,6 +7,8 @@
 {{- $registryHost := printf "%s.dkr.ecr.%s.amazonaws.com" $eff.accountId $eff.region }}
 
 # Normalize rule and template defaults once so resource templates stay small.
+# A rule's external name is its prefix: the live rule's once observed, so an
+# existing rule keeps its name, otherwise the prefix the provider is given.
 {{- $rules := list }}
 {{- range $rule := $eff.rules }}
   {{- $templateSpec := $rule.repositoryCreationTemplate | default dict }}
@@ -14,9 +16,12 @@
   {{- if hasKey $templateSpec "enabled" }}
     {{- $templateEnabled = $templateSpec.enabled }}
   {{- end }}
+  {{- $ruleObs := get $state.observed.rules $rule.name | default dict }}
+  {{- $specPrefix := dig "ecrRepositoryPrefix" $rule.ecrRepositoryPrefix ($rule.forProvider | default dict) }}
   {{- $ruleState := dict
     "name" $rule.name
     "resourceName" (printf "%s-%s" $eff.name $rule.name)
+    "externalName" ($ruleObs.ecrRepositoryPrefix | default $specPrefix)
     "ecrRepositoryPrefix" $rule.ecrRepositoryPrefix
     "upstreamRegistryUrl" $rule.upstreamRegistryUrl
     "credentialArn" ($rule.credentialArn | default "")
@@ -26,6 +31,7 @@
     "pullPrefix" (printf "%s/%s" $registryHost $rule.ecrRepositoryPrefix)
     "repositoryCreationTemplate" (dict
       "enabled" $templateEnabled
+      "appliedFor" ($templateSpec.appliedFor | default (list "PULL_THROUGH_CACHE"))
       "description" ($templateSpec.description | default "")
       "customRoleArn" ($templateSpec.customRoleArn | default "")
       "encryptionConfiguration" ($templateSpec.encryptionConfiguration | default list)
@@ -51,6 +57,17 @@
   {{- end }}
 {{- end }}
 
+# Explicit scan rules replace the single rule built from scanFrequency and repositoryFilters.
+# The registry's one scanning configuration is named by its account ID. The
+# provider never reads that name back, so a name it already has is kept.
+{{- $scanRules := $eff.enhancedScanning.rules }}
+{{- if eq (len $scanRules) 0 }}
+  {{- $scanRules = list (dict
+    "scanFrequency" $eff.enhancedScanning.scanFrequency
+    "repositoryFilters" $repositoryFilters
+  ) }}
+{{- end }}
+
 {{- $state = set $state "ecrRegistryCache" (dict
   "name" $eff.name
   "accountId" $eff.accountId
@@ -63,7 +80,7 @@
   "rules" $rules
   "enhancedScanning" (dict
     "enabled" $eff.enhancedScanning.enabled
-    "scanFrequency" $eff.enhancedScanning.scanFrequency
-    "repositoryFilters" $repositoryFilters
+    "externalName" ($state.observed.scanning.externalName | default $eff.accountId)
+    "rules" $scanRules
   )
 ) }}

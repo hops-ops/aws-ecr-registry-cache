@@ -9,30 +9,29 @@
 apiVersion: ecr.aws.m.upbound.io/v1beta1
 kind: RepositoryCreationTemplate
 metadata:
-  name: {{ $rule.resourceName }}
+  name: {{ $rule.resourceName | quote }}
   annotations:
     {{ setResourceNameAnnotation (printf "template-%s" $rule.name) }}
   labels: {{ $state.ecrRegistryCache.labels | toJson }}
 spec:
   managementPolicies: {{ $state.ecrRegistryCache.managementPolicies | toJson }}
   forProvider:
-    region: {{ $state.ecrRegistryCache.region }}
-    prefix: {{ $rule.ecrRepositoryPrefix }}
-    appliedFor:
-      - PULL_THROUGH_CACHE
+    region: {{ $state.ecrRegistryCache.region | quote }}
+    prefix: {{ $rule.ecrRepositoryPrefix | quote }}
+    appliedFor: {{ $rule.repositoryCreationTemplate.appliedFor | toJson }}
     resourceTags: {{ $rule.repositoryCreationTemplate.resourceTags | toJson }}
     {{- if $rule.repositoryCreationTemplate.description }}
     description: {{ $rule.repositoryCreationTemplate.description | quote }}
     {{- end }}
     {{- if $rule.repositoryCreationTemplate.customRoleArn }}
-    customRoleArn: {{ $rule.repositoryCreationTemplate.customRoleArn }}
+    customRoleArn: {{ $rule.repositoryCreationTemplate.customRoleArn | quote }}
     {{- end }}
     {{- with $rule.repositoryCreationTemplate.encryptionConfiguration }}
     encryptionConfiguration:
       {{ toYaml . | nindent 6 }}
     {{- end }}
     {{- if $rule.repositoryCreationTemplate.imageTagMutability }}
-    imageTagMutability: {{ $rule.repositoryCreationTemplate.imageTagMutability }}
+    imageTagMutability: {{ $rule.repositoryCreationTemplate.imageTagMutability | quote }}
     {{- end }}
     {{- with $rule.repositoryCreationTemplate.imageTagMutabilityExclusionFilter }}
     imageTagMutabilityExclusionFilter:
@@ -45,7 +44,7 @@ spec:
     repositoryPolicy: {{ $rule.repositoryCreationTemplate.repositoryPolicy | quote }}
     {{- end }}
   providerConfigRef:
-    name: {{ $state.ecrRegistryCache.providerConfigRef.name }}
-    kind: {{ $state.ecrRegistryCache.providerConfigRef.kind }}
+    name: {{ $state.ecrRegistryCache.providerConfigRef.name | quote }}
+    kind: {{ $state.ecrRegistryCache.providerConfigRef.kind | quote }}
 {{- end }}
 {{- end }}

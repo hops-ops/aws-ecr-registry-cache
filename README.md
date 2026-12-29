@@ -88,6 +88,17 @@ Repository creation template `resourceTags` are not inherited from top-level
 creation can tag repositories in the target account; otherwise ECR can fail to
 auto-create the cache repository.
 
+Templates apply to `PULL_THROUGH_CACHE` repositories by default. Set
+`appliedFor` when one template also serves `REPLICATION` or `CREATE_ON_PUSH`:
+
+```yaml
+      repositoryCreationTemplate:
+        enabled: true
+        appliedFor:
+          - PULL_THROUGH_CACHE
+          - REPLICATION
+```
+
 ## Enterprise Scale
 
 Enhanced scanning is registry-wide and disabled by default because it makes
@@ -109,6 +120,23 @@ spec:
 When `repositoryFilters` is omitted, the composition creates one `WILDCARD`
 filter per rule prefix, such as `ghcr/*`. Operators can set explicit filters
 when another owner already manages part of registry scanning.
+
+A registry that scans different repositories at different frequencies needs one
+scanning rule per frequency. List them under `rules`; `scanFrequency` and
+`repositoryFilters` are then ignored:
+
+```yaml
+spec:
+  enhancedScanning:
+    enabled: true
+    rules:
+      - scanFrequency: CONTINUOUS_SCAN
+        repositoryFilters:
+          - filter: "prod/*"
+      - scanFrequency: SCAN_ON_PUSH
+        repositoryFilters:
+          - filter: "*"
+```
 
 ## Crossplane ImageConfig
 
@@ -154,8 +182,16 @@ The local and `pat-local` clusters currently pull from these registry families:
 
 ## Import Existing
 
-For existing pull-through cache rules, set `managementPolicies` to observe and
-update without delete until the adoption is verified:
+Composed resources attach to what already exists in the account and region
+instead of creating it:
+
+| Resource | Attaches by |
+|---|---|
+| Pull-through cache rule | `ecrRepositoryPrefix` |
+| Repository creation template | `ecrRepositoryPrefix` |
+| Registry scanning configuration | The registry itself; there is one per account and region |
+
+Start with `Observe` only. Nothing in AWS is created, changed or deleted:
 
 ```yaml
 apiVersion: aws.hops.ops.com.ai/v1alpha1
@@ -167,16 +203,42 @@ spec:
   accountId: "123456789012"
   region: us-east-2
   managementPolicies:
-    - Create
     - Observe
-    - Update
-    - LateInitialize
   rules:
     - name: ghcr
       ecrRepositoryPrefix: ghcr
       upstreamRegistryUrl: ghcr.io
       credentialArn: arn:aws:secretsmanager:us-east-2:123456789012:secret:ecr-pullthroughcache/ghcr-AbCdEf
 ```
+
+A rule is attached once its entry in `status.rules` reports `ready: true`. A
+prefix that matches no rule in AWS leaves that rule's managed resource failing
+with `external resource does not exist`.
+
+Describe only what exists. Enable `repositoryCreationTemplate` only for a prefix
+that has a template, and `enhancedScanning` only when the registry uses
+enhanced scanning; see `examples/ecrregistrycaches/import-existing.yaml` for a
+registry with both.
+
+To take over management, widen `managementPolicies`. Leave `Delete` out to keep
+the AWS resources when the XR is deleted:
+
+```yaml
+  managementPolicies:
+    - Create
+    - Observe
+    - Update
+    - LateInitialize
+```
+
+With `Update`, the spec wins: rule credentials, template settings and the
+registry-wide scanning configuration are changed to match it, so make the spec
+match AWS first. AWS cannot change the prefix or upstream of an existing rule.
+To move a rule to another prefix, add a new entry under a new `name` instead of
+editing `ecrRepositoryPrefix`.
+
+Attaching does not depend on `Observe`. An XR with the default policies whose
+prefix already has a rule adopts that rule, and deleting the XR deletes it.
 
 ## Status
 

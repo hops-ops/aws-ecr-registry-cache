@@ -102,6 +102,39 @@ spec:
                           default: WILDCARD
                       required:
                       - filter
+                  rules:
+                    description: Scanning rules, for registries that scan different repositories at different frequencies. When set, these replace the single rule built from scanFrequency and repositoryFilters.
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        scanFrequency:
+                          description: Frequency for this scanning rule.
+                          type: string
+                          enum:
+                          - CONTINUOUS_SCAN
+                          - SCAN_ON_PUSH
+                        repositoryFilters:
+                          description: Repository filters this scanning rule applies to.
+                          type: array
+                          minItems: 1
+                          items:
+                            type: object
+                            properties:
+                              filter:
+                                description: Repository filter expression.
+                                type: string
+                              filterType:
+                                description: ECR scanning repository filter type.
+                                type: string
+                                enum:
+                                - WILDCARD
+                                default: WILDCARD
+                            required:
+                            - filter
+                      required:
+                      - scanFrequency
+                      - repositoryFilters
               rules:
                 description: Pull-through cache rules to create.
                 type: array
@@ -144,6 +177,18 @@ spec:
                           description: Whether to create a RepositoryCreationTemplate for this rule prefix.
                           type: boolean
                           default: false
+                        appliedFor:
+                          description: Repository creation scenarios this template applies to. Defaults to PULL_THROUGH_CACHE.
+                          type: array
+                          minItems: 1
+                          items:
+                            type: string
+                            enum:
+                            - PULL_THROUGH_CACHE
+                            - REPLICATION
+                            - CREATE_ON_PUSH
+                          default:
+                          - PULL_THROUGH_CACHE
                         description:
                           description: Description applied to repositories created from this template.
                           type: string

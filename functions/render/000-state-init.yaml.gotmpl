@@ -54,6 +54,7 @@
         "enabled" $scanningEnabled
         "scanFrequency" ($scanningSpec.scanFrequency | default "CONTINUOUS_SCAN")
         "repositoryFilters" ($scanningSpec.repositoryFilters | default list)
+        "rules" ($scanningSpec.rules | default list)
       )
       "rules" ($spec.rules | default list)
     )

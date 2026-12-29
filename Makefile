@@ -14,7 +14,8 @@ E2E_TESTS := $(wildcard tests/e2etest-*)
 EXAMPLES := \
     examples/ecrregistrycaches/standard.yaml:: \
     examples/ecrregistrycaches/authenticated-upstreams.yaml:: \
-    examples/ecrregistrycaches/enhanced-scanning.yaml::
+    examples/ecrregistrycaches/enhanced-scanning.yaml:: \
+    examples/ecrregistrycaches/import-existing.yaml::
 
 clean:
 	rm -rf _output
