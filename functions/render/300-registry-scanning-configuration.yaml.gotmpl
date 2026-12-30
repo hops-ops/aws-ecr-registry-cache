@@ -18,8 +18,9 @@ spec:
   forProvider:
     region: {{ $state.ecrRegistryCache.region | quote }}
     scanType: ENHANCED
+    {{- with $state.ecrRegistryCache.enhancedScanning.rules }}
     rule:
-      {{- range $scanRule := $state.ecrRegistryCache.enhancedScanning.rules }}
+      {{- range $scanRule := . }}
       - scanFrequency: {{ $scanRule.scanFrequency | quote }}
         repositoryFilter:
           {{- range $filter := $scanRule.repositoryFilters }}
@@ -27,6 +28,7 @@ spec:
             filterType: {{ $filter.filterType | default "WILDCARD" | quote }}
           {{- end }}
       {{- end }}
+    {{- end }}
   providerConfigRef:
     name: {{ $state.ecrRegistryCache.providerConfigRef.name | quote }}
     kind: {{ $state.ecrRegistryCache.providerConfigRef.kind | quote }}

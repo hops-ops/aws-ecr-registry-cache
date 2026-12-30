@@ -15,7 +15,8 @@ EXAMPLES := \
     examples/ecrregistrycaches/standard.yaml:: \
     examples/ecrregistrycaches/authenticated-upstreams.yaml:: \
     examples/ecrregistrycaches/enhanced-scanning.yaml:: \
-    examples/ecrregistrycaches/import-existing.yaml::
+    examples/ecrregistrycaches/import-existing.yaml:: \
+    examples/ecrregistrycaches/import-templates-and-empty-scanning.yaml::
 
 clean:
 	rm -rf _output

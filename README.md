@@ -99,6 +99,21 @@ Templates apply to `PULL_THROUGH_CACHE` repositories by default. Set
           - REPLICATION
 ```
 
+A template whose prefix has no pull-through cache rule goes in
+`repositoryCreationTemplates`. `ROOT` is the prefix for every repository no
+other template matches. The entries take the fields of a rule's template;
+`appliedFor` has no default here:
+
+```yaml
+spec:
+  repositoryCreationTemplates:
+    - name: root
+      prefix: ROOT
+      appliedFor:
+        - CREATE_ON_PUSH
+      imageTagMutability: IMMUTABLE
+```
+
 ## Enterprise Scale
 
 Enhanced scanning is registry-wide and disabled by default because it makes
@@ -137,6 +152,9 @@ spec:
         repositoryFilters:
           - filter: "*"
 ```
+
+Without `rules`, the single rule described above is made. `defaultRule: false`
+makes none: the registry then has enhanced scanning on and scans nothing.
 
 ## Crossplane ImageConfig
 
@@ -188,7 +206,8 @@ instead of creating it:
 | Resource | Attaches by |
 |---|---|
 | Pull-through cache rule | `ecrRepositoryPrefix` |
-| Repository creation template | `ecrRepositoryPrefix` |
+| Repository creation template of a rule | `ecrRepositoryPrefix` |
+| Entry of `repositoryCreationTemplates` | `prefix` |
 | Registry scanning configuration | The registry itself; there is one per account and region |
 
 Start with `Observe` only. Nothing in AWS is created, changed or deleted:
@@ -218,6 +237,32 @@ with `external resource does not exist`.
 Describe only what exists. Enable `repositoryCreationTemplate` only for a prefix
 that has a template, and `enhancedScanning` only when the registry uses
 enhanced scanning; see `examples/ecrregistrycaches/import-existing.yaml` for a
+registry with both.
+
+An importer such as `hops scan` should write what the registry has, and say so
+where this XR would otherwise add something:
+
+- a template whose prefix is that of a rule: that rule's
+  `repositoryCreationTemplate`
+- any other template: an entry of `repositoryCreationTemplates`, with
+  `appliedFor` as it is
+- enhanced scanning with rules: one entry of `enhancedScanning.rules` each
+- enhanced scanning without any rule: `enhancedScanning.defaultRule: false`;
+  leaving `rules` empty is not enough, as that means the rule made from the
+  cache prefixes
+
+```yaml
+  enhancedScanning:
+    enabled: true
+    defaultRule: false      # enhanced scanning is on, but no rule selects a repository
+  repositoryCreationTemplates:
+    - name: root
+      prefix: ROOT
+      appliedFor:
+        - REPLICATION
+```
+
+`examples/ecrregistrycaches/import-templates-and-empty-scanning.yaml` is a
 registry with both.
 
 To take over management, widen `managementPolicies`. Leave `Delete` out to keep

@@ -1,0 +1,44 @@
+# Import a registry with templates of their own and no scanning rule (observe only).
+#
+# - repositoryCreationTemplates holds the templates whose prefix has no
+#   pull-through cache rule, ROOT included.
+# - defaultRule: false says that enhanced scanning is on without any rule.
+#   Leaving rules empty would make a rule that scans every cache prefix.
+apiVersion: aws.hops.ops.com.ai/v1alpha1
+kind: ECRRegistryCache
+metadata:
+  name: existing-registry
+  namespace: default
+spec:
+  accountId: "123456789012"
+  region: us-east-2
+  managementPolicies:
+    - Observe
+  enhancedScanning:
+    enabled: true
+    defaultRule: false
+  repositoryCreationTemplates:
+    - name: root
+      prefix: ROOT
+      appliedFor:
+        - REPLICATION
+        - PULL_THROUGH_CACHE
+    - name: apps
+      prefix: apps
+      description: Repositories created by CI
+      appliedFor:
+        - CREATE_ON_PUSH
+      imageTagMutability: IMMUTABLE_WITH_EXCLUSION
+      imageTagMutabilityExclusionFilter:
+        - filter: "latest*"
+          filterType: WILDCARD
+      encryptionConfiguration:
+        - encryptionType: AES256
+      resourceTags:
+        team: platform
+  rules:
+    - name: kubernetes
+      ecrRepositoryPrefix: kubernetes
+      upstreamRegistryUrl: registry.k8s.io
+      repositoryCreationTemplate:
+        enabled: true
