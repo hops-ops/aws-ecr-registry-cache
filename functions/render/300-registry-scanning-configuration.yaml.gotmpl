@@ -8,23 +8,28 @@
 apiVersion: ecr.aws.m.upbound.io/v1beta1
 kind: RegistryScanningConfiguration
 metadata:
-  name: {{ $state.ecrRegistryCache.name }}
+  name: {{ $state.ecrRegistryCache.name | quote }}
   annotations:
     {{ setResourceNameAnnotation "registry-scanning-configuration" }}
+    crossplane.io/external-name: {{ $state.ecrRegistryCache.enhancedScanning.externalName | quote }}
   labels: {{ $state.ecrRegistryCache.labels | toJson }}
 spec:
   managementPolicies: {{ $state.ecrRegistryCache.managementPolicies | toJson }}
   forProvider:
-    region: {{ $state.ecrRegistryCache.region }}
+    region: {{ $state.ecrRegistryCache.region | quote }}
     scanType: ENHANCED
+    {{- with $state.ecrRegistryCache.enhancedScanning.rules }}
     rule:
-      - scanFrequency: {{ $state.ecrRegistryCache.enhancedScanning.scanFrequency }}
+      {{- range $scanRule := . }}
+      - scanFrequency: {{ $scanRule.scanFrequency | quote }}
         repositoryFilter:
-          {{- range $filter := $state.ecrRegistryCache.enhancedScanning.repositoryFilters }}
-          - filter: {{ $filter.filter }}
-            filterType: {{ $filter.filterType | default "WILDCARD" }}
+          {{- range $filter := $scanRule.repositoryFilters }}
+          - filter: {{ $filter.filter | quote }}
+            filterType: {{ $filter.filterType | default "WILDCARD" | quote }}
           {{- end }}
+      {{- end }}
+    {{- end }}
   providerConfigRef:
-    name: {{ $state.ecrRegistryCache.providerConfigRef.name }}
-    kind: {{ $state.ecrRegistryCache.providerConfigRef.kind }}
+    name: {{ $state.ecrRegistryCache.providerConfigRef.name | quote }}
+    kind: {{ $state.ecrRegistryCache.providerConfigRef.kind | quote }}
 {{- end }}

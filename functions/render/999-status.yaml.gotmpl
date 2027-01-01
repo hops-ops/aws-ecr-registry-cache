@@ -12,7 +12,7 @@ status:
   ready: {{ $s.ready }}
   registry:
     id: {{ $s.registry.id | quote }}
-    host: {{ $s.registry.host }}
+    host: {{ $s.registry.host | quote }}
   scanning:
     enabled: {{ $s.scanning.enabled }}
     scanType: {{ $s.scanning.scanType | quote }}

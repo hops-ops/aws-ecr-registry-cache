@@ -34,7 +34,9 @@ jobs:
         [
           { "example": "examples/ecrregistrycaches/standard.yaml" },
           { "example": "examples/ecrregistrycaches/authenticated-upstreams.yaml" },
-          { "example": "examples/ecrregistrycaches/enhanced-scanning.yaml" }
+          { "example": "examples/ecrregistrycaches/enhanced-scanning.yaml" },
+          { "example": "examples/ecrregistrycaches/import-existing.yaml" },
+          { "example": "examples/ecrregistrycaches/import-templates-and-empty-scanning.yaml" }
         ]
       api_path: apis/ecrregistrycaches
       error_on_missing_schemas: true

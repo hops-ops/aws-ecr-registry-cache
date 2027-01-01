@@ -102,6 +102,42 @@ spec:
                           default: WILDCARD
                       required:
                       - filter
+                  defaultRule:
+                    description: Whether empty rules means the single rule built from scanFrequency and repositoryFilters. Defaults to true. Set false for a registry that has enhanced scanning on and no scanning rule.
+                    type: boolean
+                  rules:
+                    description: Scanning rules, for registries that scan different repositories at different frequencies. When set, these replace the single rule built from scanFrequency and repositoryFilters.
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        scanFrequency:
+                          description: Frequency for this scanning rule.
+                          type: string
+                          enum:
+                          - CONTINUOUS_SCAN
+                          - SCAN_ON_PUSH
+                        repositoryFilters:
+                          description: Repository filters this scanning rule applies to.
+                          type: array
+                          minItems: 1
+                          items:
+                            type: object
+                            properties:
+                              filter:
+                                description: Repository filter expression.
+                                type: string
+                              filterType:
+                                description: ECR scanning repository filter type.
+                                type: string
+                                enum:
+                                - WILDCARD
+                                default: WILDCARD
+                            required:
+                            - filter
+                      required:
+                      - scanFrequency
+                      - repositoryFilters
               rules:
                 description: Pull-through cache rules to create.
                 type: array
@@ -144,6 +180,18 @@ spec:
                           description: Whether to create a RepositoryCreationTemplate for this rule prefix.
                           type: boolean
                           default: false
+                        appliedFor:
+                          description: Repository creation scenarios this template applies to. Defaults to PULL_THROUGH_CACHE.
+                          type: array
+                          minItems: 1
+                          items:
+                            type: string
+                            enum:
+                            - PULL_THROUGH_CACHE
+                            - REPLICATION
+                            - CREATE_ON_PUSH
+                          default:
+                          - PULL_THROUGH_CACHE
                         description:
                           description: Description applied to repositories created from this template.
                           type: string
@@ -195,6 +243,86 @@ spec:
                   - name
                   - ecrRepositoryPrefix
                   - upstreamRegistryUrl
+              repositoryCreationTemplates:
+                description: Repository creation templates for prefixes that have no pull-through cache rule, such as ROOT. For the prefix of a rule use its repositoryCreationTemplate; a registry has one template per prefix.
+                type: array
+                x-kubernetes-list-type: map
+                x-kubernetes-list-map-keys:
+                - name
+                items:
+                  type: object
+                  properties:
+                    name:
+                      description: Stable name used for the composed resource key. The resource is named <metadata.name>-template-<name>.
+                      type: string
+                      minLength: 1
+                      maxLength: 40
+                      pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+                    prefix:
+                      description: Repository name prefix the template applies to. ROOT applies to every repository no other template matches.
+                      type: string
+                      minLength: 1
+                    appliedFor:
+                      description: Repository creation scenarios this template applies to.
+                      type: array
+                      minItems: 1
+                      items:
+                        type: string
+                        enum:
+                        - PULL_THROUGH_CACHE
+                        - REPLICATION
+                        - CREATE_ON_PUSH
+                    description:
+                      description: Description applied to repositories created from this template.
+                      type: string
+                    customRoleArn:
+                      description: Custom IAM role used by ECR when applying the repository creation template.
+                      type: string
+                    encryptionConfiguration:
+                      description: Encryption configuration blocks for created repositories.
+                      type: array
+                      items:
+                        type: object
+                        x-kubernetes-preserve-unknown-fields: true
+                    imageTagMutability:
+                      description: Tag mutability for repositories created from this template.
+                      type: string
+                      enum:
+                      - MUTABLE
+                      - IMMUTABLE
+                      - IMMUTABLE_WITH_EXCLUSION
+                      - MUTABLE_WITH_EXCLUSION
+                    imageTagMutabilityExclusionFilter:
+                      description: Filters used with *_WITH_EXCLUSION image tag mutability modes.
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          filter:
+                            type: string
+                          filterType:
+                            type: string
+                            enum:
+                            - WILDCARD
+                            default: WILDCARD
+                        required:
+                        - filter
+                    lifecyclePolicy:
+                      description: Lifecycle policy JSON applied to repositories created from this template.
+                      type: string
+                    repositoryPolicy:
+                      description: Repository policy JSON applied to repositories created from this template.
+                      type: string
+                    resourceTags:
+                      description: Explicit tags applied to repositories created from this template. Leave unset unless first-pull repository creation can tag repositories in this account.
+                      type: object
+                      additionalProperties:
+                        type: string
+                      x-kubernetes-preserve-unknown-fields: true
+                  required:
+                  - name
+                  - prefix
+                  - appliedFor
             required:
             - accountId
             - region

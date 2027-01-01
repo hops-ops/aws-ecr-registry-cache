@@ -35,6 +35,10 @@
 {{- if hasKey $scanningSpec "enabled" }}
   {{- $scanningEnabled = $scanningSpec.enabled }}
 {{- end }}
+{{- $scanningDefaultRule := true }}
+{{- if hasKey $scanningSpec "defaultRule" }}
+  {{- $scanningDefaultRule = $scanningSpec.defaultRule }}
+{{- end }}
 
 # ==============================================================================
 # Initialize $state namespace
@@ -54,8 +58,11 @@
         "enabled" $scanningEnabled
         "scanFrequency" ($scanningSpec.scanFrequency | default "CONTINUOUS_SCAN")
         "repositoryFilters" ($scanningSpec.repositoryFilters | default list)
+        "defaultRule" $scanningDefaultRule
+        "rules" ($scanningSpec.rules | default list)
       )
       "rules" ($spec.rules | default list)
+      "repositoryCreationTemplates" ($spec.repositoryCreationTemplates | default list)
     )
   )
   "observed" (dict)

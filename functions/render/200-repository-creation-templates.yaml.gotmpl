@@ -1,51 +1,48 @@
 # code: language=yaml
 #
-# ECR repository creation templates for repositories auto-created on first pull.
+# ECR repository creation templates for repositories ECR creates itself.
 #
 
-{{- range $rule := $state.ecrRegistryCache.rules }}
-{{- if $rule.repositoryCreationTemplate.enabled }}
+{{- range $template := $state.ecrRegistryCache.templates }}
 ---
 apiVersion: ecr.aws.m.upbound.io/v1beta1
 kind: RepositoryCreationTemplate
 metadata:
-  name: {{ $rule.resourceName }}
+  name: {{ $template.resourceName | quote }}
   annotations:
-    {{ setResourceNameAnnotation (printf "template-%s" $rule.name) }}
+    {{ setResourceNameAnnotation $template.key }}
   labels: {{ $state.ecrRegistryCache.labels | toJson }}
 spec:
   managementPolicies: {{ $state.ecrRegistryCache.managementPolicies | toJson }}
   forProvider:
-    region: {{ $state.ecrRegistryCache.region }}
-    prefix: {{ $rule.ecrRepositoryPrefix }}
-    appliedFor:
-      - PULL_THROUGH_CACHE
-    resourceTags: {{ $rule.repositoryCreationTemplate.resourceTags | toJson }}
-    {{- if $rule.repositoryCreationTemplate.description }}
-    description: {{ $rule.repositoryCreationTemplate.description | quote }}
+    region: {{ $state.ecrRegistryCache.region | quote }}
+    prefix: {{ $template.prefix | quote }}
+    appliedFor: {{ $template.appliedFor | toJson }}
+    resourceTags: {{ $template.resourceTags | toJson }}
+    {{- if $template.description }}
+    description: {{ $template.description | quote }}
     {{- end }}
-    {{- if $rule.repositoryCreationTemplate.customRoleArn }}
-    customRoleArn: {{ $rule.repositoryCreationTemplate.customRoleArn }}
+    {{- if $template.customRoleArn }}
+    customRoleArn: {{ $template.customRoleArn | quote }}
     {{- end }}
-    {{- with $rule.repositoryCreationTemplate.encryptionConfiguration }}
+    {{- with $template.encryptionConfiguration }}
     encryptionConfiguration:
       {{ toYaml . | nindent 6 }}
     {{- end }}
-    {{- if $rule.repositoryCreationTemplate.imageTagMutability }}
-    imageTagMutability: {{ $rule.repositoryCreationTemplate.imageTagMutability }}
+    {{- if $template.imageTagMutability }}
+    imageTagMutability: {{ $template.imageTagMutability | quote }}
     {{- end }}
-    {{- with $rule.repositoryCreationTemplate.imageTagMutabilityExclusionFilter }}
+    {{- with $template.imageTagMutabilityExclusionFilter }}
     imageTagMutabilityExclusionFilter:
       {{ toYaml . | nindent 6 }}
     {{- end }}
-    {{- if $rule.repositoryCreationTemplate.lifecyclePolicy }}
-    lifecyclePolicy: {{ $rule.repositoryCreationTemplate.lifecyclePolicy | quote }}
+    {{- if $template.lifecyclePolicy }}
+    lifecyclePolicy: {{ $template.lifecyclePolicy | quote }}
     {{- end }}
-    {{- if $rule.repositoryCreationTemplate.repositoryPolicy }}
-    repositoryPolicy: {{ $rule.repositoryCreationTemplate.repositoryPolicy | quote }}
+    {{- if $template.repositoryPolicy }}
+    repositoryPolicy: {{ $template.repositoryPolicy | quote }}
     {{- end }}
   providerConfigRef:
-    name: {{ $state.ecrRegistryCache.providerConfigRef.name }}
-    kind: {{ $state.ecrRegistryCache.providerConfigRef.kind }}
-{{- end }}
+    name: {{ $state.ecrRegistryCache.providerConfigRef.name | quote }}
+    kind: {{ $state.ecrRegistryCache.providerConfigRef.kind | quote }}
 {{- end }}

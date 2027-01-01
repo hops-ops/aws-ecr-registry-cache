@@ -6,17 +6,27 @@
 {{- $eff := $state.spec.effective }}
 {{- $registryHost := printf "%s.dkr.ecr.%s.amazonaws.com" $eff.accountId $eff.region }}
 
-# Normalize rule and template defaults once so resource templates stay small.
+# Normalize rule defaults once so resource templates stay small.
+# A rule's external name is its prefix: the live rule's once observed, so an
+# existing rule keeps its name, otherwise the prefix the provider is given.
 {{- $rules := list }}
+{{- $templateSpecs := list }}
 {{- range $rule := $eff.rules }}
   {{- $templateSpec := $rule.repositoryCreationTemplate | default dict }}
-  {{- $templateEnabled := false }}
-  {{- if hasKey $templateSpec "enabled" }}
-    {{- $templateEnabled = $templateSpec.enabled }}
+  {{- if $templateSpec.enabled }}
+    {{- $templateSpecs = append $templateSpecs (dict
+      "key" (printf "template-%s" $rule.name)
+      "resourceName" (printf "%s-%s" $eff.name $rule.name)
+      "prefix" $rule.ecrRepositoryPrefix
+      "spec" $templateSpec
+    ) }}
   {{- end }}
+  {{- $ruleObs := get $state.observed.rules $rule.name | default dict }}
+  {{- $specPrefix := dig "ecrRepositoryPrefix" $rule.ecrRepositoryPrefix ($rule.forProvider | default dict) }}
   {{- $ruleState := dict
     "name" $rule.name
     "resourceName" (printf "%s-%s" $eff.name $rule.name)
+    "externalName" ($ruleObs.ecrRepositoryPrefix | default $specPrefix)
     "ecrRepositoryPrefix" $rule.ecrRepositoryPrefix
     "upstreamRegistryUrl" $rule.upstreamRegistryUrl
     "credentialArn" ($rule.credentialArn | default "")
@@ -24,19 +34,36 @@
     "upstreamRepositoryPrefix" ($rule.upstreamRepositoryPrefix | default "")
     "forProvider" ($rule.forProvider | default dict)
     "pullPrefix" (printf "%s/%s" $registryHost $rule.ecrRepositoryPrefix)
-    "repositoryCreationTemplate" (dict
-      "enabled" $templateEnabled
-      "description" ($templateSpec.description | default "")
-      "customRoleArn" ($templateSpec.customRoleArn | default "")
-      "encryptionConfiguration" ($templateSpec.encryptionConfiguration | default list)
-      "imageTagMutability" ($templateSpec.imageTagMutability | default "")
-      "imageTagMutabilityExclusionFilter" ($templateSpec.imageTagMutabilityExclusionFilter | default list)
-      "lifecyclePolicy" ($templateSpec.lifecyclePolicy | default "")
-      "repositoryPolicy" ($templateSpec.repositoryPolicy | default "")
-      "resourceTags" ($templateSpec.resourceTags | default dict)
-    )
   }}
   {{- $rules = append $rules $ruleState }}
+{{- end }}
+
+# A template belongs to a rule's prefix or, in repositoryCreationTemplates, to
+# a prefix of its own. Both are the same resource.
+{{- range $template := $eff.repositoryCreationTemplates }}
+  {{- $templateSpecs = append $templateSpecs (dict
+    "key" (printf "repository-creation-template-%s" $template.name)
+    "resourceName" (printf "%s-template-%s" $eff.name $template.name)
+    "prefix" $template.prefix
+    "spec" $template
+  ) }}
+{{- end }}
+{{- $templates := list }}
+{{- range $template := $templateSpecs }}
+  {{- $templates = append $templates (dict
+    "key" $template.key
+    "resourceName" $template.resourceName
+    "prefix" $template.prefix
+    "appliedFor" ($template.spec.appliedFor | default (list "PULL_THROUGH_CACHE"))
+    "description" ($template.spec.description | default "")
+    "customRoleArn" ($template.spec.customRoleArn | default "")
+    "encryptionConfiguration" ($template.spec.encryptionConfiguration | default list)
+    "imageTagMutability" ($template.spec.imageTagMutability | default "")
+    "imageTagMutabilityExclusionFilter" ($template.spec.imageTagMutabilityExclusionFilter | default list)
+    "lifecyclePolicy" ($template.spec.lifecyclePolicy | default "")
+    "repositoryPolicy" ($template.spec.repositoryPolicy | default "")
+    "resourceTags" ($template.spec.resourceTags | default dict)
+  ) }}
 {{- end }}
 
 # Default scan filters target only the rule prefixes owned by this XR.
@@ -51,6 +78,18 @@
   {{- end }}
 {{- end }}
 
+# Explicit scan rules replace the single rule built from scanFrequency and repositoryFilters;
+# defaultRule: false leaves the registry without any.
+# The registry's one scanning configuration is named by its account ID. The
+# provider never reads that name back, so a name it already has is kept.
+{{- $scanRules := $eff.enhancedScanning.rules }}
+{{- if and (eq (len $scanRules) 0) $eff.enhancedScanning.defaultRule }}
+  {{- $scanRules = list (dict
+    "scanFrequency" $eff.enhancedScanning.scanFrequency
+    "repositoryFilters" $repositoryFilters
+  ) }}
+{{- end }}
+
 {{- $state = set $state "ecrRegistryCache" (dict
   "name" $eff.name
   "accountId" $eff.accountId
@@ -61,9 +100,10 @@
   "labels" $eff.labels
   "tags" $eff.tags
   "rules" $rules
+  "templates" $templates
   "enhancedScanning" (dict
     "enabled" $eff.enhancedScanning.enabled
-    "scanFrequency" $eff.enhancedScanning.scanFrequency
-    "repositoryFilters" $repositoryFilters
+    "externalName" ($state.observed.scanning.externalName | default $eff.accountId)
+    "rules" $scanRules
   )
 ) }}

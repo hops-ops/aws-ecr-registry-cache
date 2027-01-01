@@ -6,10 +6,10 @@
 {{- $raw := $.observed.resources | default dict }}
 
 # ==============================================================================
-# Pull-through cache rules and repository creation templates
+# Pull-through cache rules
 # ==============================================================================
 {{- $observedRules := dict }}
-{{- $observedTemplates := dict }}
+{{- $templateKeys := list }}
 {{- range $rule := ($state.spec.effective.rules | default list) }}
   {{- $ruleEntry := get $raw (printf "rule-%s" $rule.name) | default dict }}
   {{- $ruleResource := $ruleEntry.resource | default dict }}
@@ -32,8 +32,18 @@
     "upstreamRegistryUrl" ($ruleAtProvider.upstreamRegistryUrl | default "")
     "createdAt" $createdAt
   ) }}
+  {{- $templateKeys = append $templateKeys (printf "template-%s" $rule.name) }}
+{{- end }}
 
-  {{- $templateEntry := get $raw (printf "template-%s" $rule.name) | default dict }}
+# ==============================================================================
+# Repository creation templates, by composed resource key
+# ==============================================================================
+{{- range $template := $state.spec.effective.repositoryCreationTemplates }}
+  {{- $templateKeys = append $templateKeys (printf "repository-creation-template-%s" $template.name) }}
+{{- end }}
+{{- $observedTemplates := dict }}
+{{- range $key := $templateKeys }}
+  {{- $templateEntry := get $raw $key | default dict }}
   {{- $templateResource := $templateEntry.resource | default dict }}
   {{- $templateStatus := $templateResource.status | default dict }}
   {{- $templateReady := false }}
@@ -42,7 +52,7 @@
       {{- $templateReady = true }}
     {{- end }}
   {{- end }}
-  {{- $observedTemplates = set $observedTemplates $rule.name (dict
+  {{- $observedTemplates = set $observedTemplates $key (dict
     "ready" $templateReady
   ) }}
 {{- end }}
@@ -67,5 +77,6 @@
   "scanning" (dict
     "ready" $scanningReady
     "scanType" ($scanningAtProvider.scanType | default "")
+    "externalName" (dig "metadata" "annotations" "crossplane.io/external-name" "" $scanningResource)
   )
 )) }}
